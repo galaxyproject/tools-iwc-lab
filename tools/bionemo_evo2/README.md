@@ -5,8 +5,8 @@ Experimental tools for the [NVIDIA fine-tuning route](https://docs.nvidia.com/bi
 1. `evo2_prepare.xml`: FASTA to train, validation, and test indexed data.
 2. `evo2_convert.xml`: pinned public Savanna 1B checkpoint to NeMo2.
 3. `evo2_train.xml`: one-GPU fine-tuning and TensorBoard scalar export.
-4. `evo2_probe.xml`: reopen a trained checkpoint in a second GPU job for one
-   update, without saving another large archive.
+4. `evo2_probe.xml`: verify model-state restoration from a trained archive and
+   run one GPU training step with checkpoint saves disabled.
 
 Training and checkpoint reuse declare exactly one CUDA device for Galaxy job
 routing. The tested 1B configuration needs approximately 45 GB of GPU memory;
@@ -27,10 +27,47 @@ indexed data and `checkpoint/` for both starting and trained weights. The
 training archive can be supplied to a later checkpoint consumer. Extraction
 rejects traversal paths, links, and special files.
 
+## Checkpoint restoration gate
+
+`evo2_probe` version `2.7.1+galaxy2` leaves BioNeMo's checkpoint callback active
+and passes `--save-top-k 0 --no-save-last-checkpoint`. Those flags preserve the
+selective restore path. The probe also intercepts NeMo checkpoint-save calls and
+fails if one is requested. It runs one training step with at most one validation
+batch. [BioNeMo v2.7.1 trainer](https://github.com/NVIDIA-BioNeMo/bionemo-recipes/blob/b4ea6f6b056fab00d0180c75f3701d3b8297d3ff/sub-packages/bionemo-evo2/src/bionemo/evo2/run/train.py#L1002-L1039) · [Pinned NeMo save callback](https://github.com/NVIDIA/NeMo/blob/29c230b8a3352bef2128ba2d226a327d52d05be3/nemo/lightning/pytorch/callbacks/model_checkpoint.py#L363-L398)
+
+For a standalone smoke in the pinned image, use a fresh writable job directory
+with space for the unpacked trained TAR. `--mock-data` uses BioNeMo's synthetic
+input for the bounded step. The Galaxy wrapper supplies indexed data instead.
+
+```sh
+python /path/to/evo2_stage.py train --probe-only --mock-data \
+  --checkpoint /path/to/evo2-trained-checkpoint.tar \
+  --seq-length 8192 --micro-batch-size 1 --grad-acc-batches 1 --max-steps 1 \
+  --restore-evidence restore.json --metrics metrics.tsv --command command.txt
+```
+
+Require a successful exit and `restore.json` containing `model_state_restored:
+true`, `optimizer_state_restored: false`, `training_steps: 1`,
+`checkpoint_directory: checkpoint`, and the SHA-256 of the input archive. For
+the preserved reader-trained TAR, the expected digest is
+`2449509e96a0498c4dffabd4c383531e5ab725490359bbe1162b47f697a7f1d3`. The probe
+hashes the same open archive it extracts. Evidence requires a selective load
+from the staged directory, a successful strict model-state application of that
+exact returned state, and the completed training step. NeMo retains its own
+compatibility handling for older Transformer Engine metadata. [Pinned NeMo restore](https://github.com/NVIDIA/NeMo/blob/29c230b8a3352bef2128ba2d226a327d52d05be3/nemo/lightning/pytorch/strategies/megatron_strategy.py#L945-L1014) · [Pinned NeMo model-state application](https://github.com/NVIDIA/NeMo/blob/29c230b8a3352bef2128ba2d226a327d52d05be3/nemo/lightning/_strategy_lib.py#L534-L609)
+
+Before the first GPU run, compare the actual image's BioNeMo trainer and NeMo
+resume, strategy, model-state helper and checkpoint callback source with the
+pinned copies. The original training wrapper leaves restoration enabled. A
+future training check can observe the same selective restore from the converted
+starting archive in a fresh run directory. The earlier job's metrics and archive
+provide no direct observation of that restore. [Pinned NeMo AutoResume](https://github.com/NVIDIA/NeMo/blob/29c230b8a3352bef2128ba2d226a327d52d05be3/nemo/lightning/resume.py#L110-L154)
+
 ## Test status
 
-- `python -m unittest discover -s . -p test_stage.py -v` passed five local
-  helper tests.
+- `python -m unittest discover -s . -p 'test_*.py' -v` exercises staging and
+  the corrected restore gate with CPU fixtures. The corrected probe still
+  needs a run in the pinned Galaxy GPU environment.
 - `preprocess_evo2` in the pinned GPU container passed with six tiny synthetic
   FASTA records; all six train/val/test `.bin` and `.idx` files were present
   in the archive.
@@ -40,7 +77,7 @@ rejects traversal paths, links, and special files.
   The local `evo2_convert` Planemo test also passed on Galaxy 26.1, including
   its source-manifest and checkpoint-archive assertions.
 - The companion four-step Format 2 workflow passed its Galaxy 26.1 Planemo
-  smoke test with two training steps and one checkpoint reuse step on an
+  smoke test with two training steps and one archive staging probe step on an
   L40S: one success, zero failures, errors, or skips. Galaxy reported four
   green jobs; assertions covered both checkpoint archives, manifests,
   indexed data, training and probe metrics, and resolved commands. The

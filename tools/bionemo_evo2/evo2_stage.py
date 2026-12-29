@@ -46,8 +46,8 @@ def pack_directory(source, destination, arcname=None):
         archive.add(source, arcname=arcname or source.name)
 
 
-def unpack_directory(source, expected):
-    with tarfile.open(source, "r") as archive:
+def unpack_directory(source, expected, *, fileobj=None):
+    with tarfile.open(source, "r", fileobj=fileobj) as archive:
         members = archive.getmembers()
         if not members:
             raise ValueError("Empty archive")
@@ -131,9 +131,8 @@ def convert(args):
     }, indent=2) + "\n")
 
 
-def train(args):
-    data_dir = unpack_directory(args.data, "processed")
-    checkpoint_dir = unpack_directory(args.checkpoint, "checkpoint")
+def indexed_training_args(source):
+    data_dir = unpack_directory(source, "processed")
     config = [
         {"dataset_prefix": str((data_dir / f"{DATA_PREFIX}_train").resolve()),
          "dataset_split": "train", "dataset_weight": 1.0},
@@ -147,8 +146,22 @@ def train(args):
             if not Path(row["dataset_prefix"] + "." + suffix).is_file():
                 raise ValueError("Missing indexed dataset: " + row["dataset_prefix"] + "." + suffix)
     Path("training_data.yml").write_text(yaml.safe_dump(config, sort_keys=False))
+    return ["-d", "training_data.yml", "--dataset-dir", str(data_dir)]
+
+
+def train(args):
+    if args.probe_only and (Path("checkpoint").exists() or Path("training_results").exists()):
+        raise ValueError("Restore probe requires fresh checkpoint and result directories")
+    data_args = ["--mock-data"] if args.mock_data else indexed_training_args(args.data)
+    if args.probe_only:
+        with Path(args.checkpoint).open("rb") as archive:
+            checkpoint_sha256 = hashlib.file_digest(archive, "sha256").hexdigest()
+            archive.seek(0)
+            checkpoint_dir = unpack_directory(args.checkpoint, "checkpoint", fileobj=archive)
+    else:
+        checkpoint_dir = unpack_directory(args.checkpoint, "checkpoint")
     command = [
-        "train_evo2", "-d", "training_data.yml", "--dataset-dir", str(data_dir),
+        "train_evo2", *data_args,
         "--result-dir", "training_results", "--experiment-name", "evo2",
         "--model-size", "1b", "--devices", "1", "--num-nodes", "1",
         "--seq-length", str(args.seq_length),
@@ -164,7 +177,11 @@ def train(args):
         "--seed", str(args.seed),
     ]
     if args.probe_only:
-        command.append("--disable-checkpointing")
+        command = [
+            sys.executable, str(Path(__file__).with_name("evo2_restore.py").resolve()),
+            args.restore_evidence, checkpoint_sha256, *command[1:],
+            "--save-top-k", "0", "--no-save-last-checkpoint", "--limit-val-batches", "1",
+        ]
     else:
         command.extend(("--save-top-k", "0"))
     Path(args.command).write_text(" ".join(command) + "\n")
@@ -204,7 +221,9 @@ def main():
     conversion.add_argument("--output", required=True)
     conversion.add_argument("--manifest", required=True)
     training = subparsers.add_parser("train")
-    training.add_argument("--data", required=True)
+    data = training.add_mutually_exclusive_group(required=True)
+    data.add_argument("--data")
+    data.add_argument("--mock-data", action="store_true")
     training.add_argument("--checkpoint", required=True)
     training.add_argument("--seq-length", type=int, default=8192)
     training.add_argument("--micro-batch-size", type=int, default=2)
@@ -213,10 +232,15 @@ def main():
     training.add_argument("--max-steps", type=int, default=100)
     training.add_argument("--seed", type=int, default=1234)
     training.add_argument("--probe-only", action="store_true")
+    training.add_argument("--restore-evidence")
     training.add_argument("--output")
     training.add_argument("--metrics", required=True)
     training.add_argument("--command", required=True)
     args = parser.parse_args()
+    if args.action == "train" and args.mock_data and not args.probe_only:
+        parser.error("--mock-data is only supported by the restore probe")
+    if args.action == "train" and args.probe_only and (not args.restore_evidence or args.max_steps != 1):
+        parser.error("the restore probe requires --restore-evidence and --max-steps 1")
     if args.action == "train" and not args.probe_only and not args.output:
         parser.error("train requires --output unless --probe-only is used")
     {"prepare": prepare, "convert": convert, "train": train}[args.action](args)
