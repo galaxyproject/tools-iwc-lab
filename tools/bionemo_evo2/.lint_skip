@@ -1,0 +1,7 @@
+# Training needs a 45 GB GPU and a multi-GB checkpoint fixture.
+# Its Galaxy test requires the GPU environment and is tracked in the PR.
+TestsMissing
+# Conversion is intentionally pinned to one public starting checkpoint.
+InputsMissing
+# We provide NVIDIA's pinned container directly, not a mulled BioContainer.
+BiocontainerRequirementsMissing

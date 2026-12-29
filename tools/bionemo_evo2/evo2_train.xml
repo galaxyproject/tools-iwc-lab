@@ -1,0 +1,43 @@
+<tool id="evo2_train" name="Evo2 fine-tune" version="2.7.1+galaxy0" profile="24.0">
+    <description>train a 1B checkpoint on one GPU</description>
+    <requirements>
+        <container type="docker">nvcr.io/nvidia/clara/bionemo-framework:2.7.1</container>
+    </requirements>
+    <command detect_errors="exit_code"><![CDATA[
+python '$__tool_directory__/evo2_stage.py' train
+    --data '$indexed_data'
+    --checkpoint '$checkpoint'
+    --seq-length '$seq_length'
+    --micro-batch-size '$micro_batch_size'
+    --learning-rate '$learning_rate'
+    --grad-acc-batches '$grad_acc_batches'
+    --max-steps '$max_steps'
+    --seed '$seed'
+    --output '$trained_checkpoint'
+    --metrics '$metrics'
+    --command '$resolved_command'
+    ]]></command>
+    <inputs>
+        <param name="indexed_data" type="data" format="tar" label="Indexed data from Evo2 prepare FASTA"/>
+        <param name="checkpoint" type="data" format="tar" label="NeMo2 checkpoint archive"/>
+        <param name="seq_length" type="integer" min="256" max="8192" value="8192" label="Sequence length"/>
+        <param name="micro_batch_size" type="integer" min="1" max="8" value="2" label="Micro batch size"/>
+        <param name="learning_rate" type="float" min="0.00000001" max="0.01" value="0.000015" label="Learning rate"/>
+        <param name="grad_acc_batches" type="integer" min="1" max="32" value="4" label="Gradient accumulation batches"/>
+        <param name="max_steps" type="integer" min="1" max="1000" value="100" label="Training steps"/>
+        <param name="seed" type="integer" value="1234" label="Training seed"/>
+    </inputs>
+    <outputs>
+        <data name="trained_checkpoint" format="tar" label="Fine-tuned Evo2 checkpoint on ${on_string}"/>
+        <data name="metrics" format="tabular" label="Evo2 training metrics on ${on_string}"/>
+        <data name="resolved_command" format="txt" label="Evo2 resolved training command on ${on_string}"/>
+    </outputs>
+    <help><![CDATA[
+Fine-tune Evo2 1B using indexed data and a converted NeMo2 checkpoint.
+This tool needs one GPU with approximately 45 GB of memory. A short run
+demonstrates the pipeline; it does not establish biological model quality.
+The output archive uses the same top-level ``checkpoint/`` structure as the
+starting archive, so it can be reused as an input for another job.
+    ]]></help>
+    <citations><citation type="doi">10.1038/s41586-026-10176-5</citation></citations>
+</tool>

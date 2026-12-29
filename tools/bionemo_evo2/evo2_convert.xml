@@ -1,0 +1,31 @@
+<tool id="evo2_convert" name="Evo2 convert checkpoint" version="2.7.1+galaxy0" profile="24.0">
+    <description>from the public 1B Savanna model to NeMo2</description>
+    <requirements>
+        <container type="docker">nvcr.io/nvidia/clara/bionemo-framework:2.7.1</container>
+    </requirements>
+    <command detect_errors="exit_code"><![CDATA[
+python '$__tool_directory__/evo2_stage.py' convert --output '$checkpoint' --manifest '$manifest'
+    ]]></command>
+    <outputs>
+        <data name="checkpoint" format="tar" label="Evo2 1B NeMo2 checkpoint"/>
+        <data name="manifest" format="json" label="Evo2 checkpoint source"/>
+    </outputs>
+    <tests>
+        <test>
+            <output name="manifest">
+                <assert_contents>
+                    <has_text text="7217626d9f843e1830a5de1f5209c046570b6856"/>
+                    <has_text text="7bb731473c99db72aba34e7b0df443f2f422e12b0669bea6d78415dc87057a08"/>
+                </assert_contents>
+            </output>
+            <output name="checkpoint"><assert_contents><has_size min="1000000000"/></assert_contents></output>
+        </test>
+    </tests>
+    <help><![CDATA[
+Download pinned revision ``7217626d9f843e1830a5de1f5209c046570b6856``
+of ``arcinstitute/savanna_evo2_1b_base`` from Hugging Face, check its SHA-256,
+and convert it to NeMo2 format. The large transfer requires network access
+from the Galaxy job runner. Keep the checkpoint archive for fine-tuning.
+    ]]></help>
+    <citations><citation type="doi">10.1038/s41586-026-10176-5</citation></citations>
+</tool>
