@@ -3,7 +3,7 @@ owner: iwc-lab
 description: Prepare data and fine-tune Evo2 with NVIDIA BioNeMo
 long_description: |
   Experimental wrappers for BioNeMo Evo2 1B preprocessing, checkpoint conversion,
-  and one-GPU fine-tuning. Intermediate datasets and checkpoints are portable tar archives.
+  one-GPU fine-tuning, and checkpoint reuse probing. Intermediate datasets and checkpoints are portable tar archives.
 categories:
   - Machine Learning
   - Sequence Analysis

@@ -5,6 +5,8 @@ Experimental tools for the [NVIDIA fine-tuning route](https://docs.nvidia.com/bi
 1. `evo2_prepare.xml`: FASTA to train, validation, and test indexed data.
 2. `evo2_convert.xml`: pinned public Savanna 1B checkpoint to NeMo2.
 3. `evo2_train.xml`: one-GPU fine-tuning and TensorBoard scalar export.
+4. `evo2_probe.xml`: reopen a trained checkpoint in a second GPU job for one
+   update, without saving another large archive.
 
 The model source is revision `7217626d9f843e1830a5de1f5209c046570b6856`
 of `arcinstitute/savanna_evo2_1b_base`, SHA-256
@@ -30,12 +32,12 @@ rejects traversal paths, links, and special files.
 - Direct conversion of the pinned source produced a 2.1 GB NeMo2 archive.
   The local `evo2_convert` Planemo test also passed on Galaxy 26.1, including
   its source-manifest and checkpoint-archive assertions.
-- The companion three-step Format 2 workflow passed its Galaxy 26.1 Planemo
-  smoke test with two training steps on an L40S: one success, zero failures,
-  errors, or skips. Galaxy reported three green jobs; assertions covered
-  both checkpoint archives, manifests, indexed data, metrics, and command.
-  The trained checkpoint archive was about 15.5 GB with optimizer state.
-  A separate job loading that trained checkpoint remains to be run.
+- The companion four-step Format 2 workflow passed its Galaxy 26.1 Planemo
+  smoke test with two training steps and one checkpoint reuse step on an
+  L40S: one success, zero failures, errors, or skips. Galaxy reported four
+  green jobs; assertions covered both checkpoint archives, manifests,
+  indexed data, training and probe metrics, and resolved commands. The
+  trained checkpoint archive was about 15.5 GB with optimizer state.
 
 The standard GitHub Actions runner cannot run this repository's Planemo tests:
 BioNeMo imports GPU-only Triton code even during preprocessing. `.tt_skip`

@@ -160,16 +160,21 @@ def train(args):
         "--clip-grad", "250", "--wd", "0.001", "--attention-dropout", "0.01",
         "--hidden-dropout", "0.01", "--val-check-interval", str(max(1, min(args.max_steps, 50))),
         "--activation-checkpoint-recompute-num-layers", "5",
-        "--create-tensorboard-logger", "--save-top-k", "0",
+        "--create-tensorboard-logger",
         "--seed", str(args.seed),
     ]
+    if args.probe_only:
+        command.append("--disable-checkpointing")
+    else:
+        command.extend(("--save-top-k", "0"))
     Path(args.command).write_text(" ".join(command) + "\n")
     run(*command)
-    checkpoints = sorted(Path("training_results").rglob("*-last"))
-    checkpoints = [path for path in checkpoints if path.is_dir()]
-    if not checkpoints:
-        raise ValueError("Training produced no final checkpoint")
-    pack_directory(checkpoints[-1], args.output, arcname="checkpoint")
+    if not args.probe_only:
+        checkpoints = sorted(Path("training_results").rglob("*-last"))
+        checkpoints = [path for path in checkpoints if path.is_dir()]
+        if not checkpoints:
+            raise ValueError("Training produced no final checkpoint")
+        pack_directory(checkpoints[-1], args.output, arcname="checkpoint")
     from tensorboard.backend.event_processing.event_accumulator import EventAccumulator
     events = list(Path("training_results").rglob("events.out.tfevents*"))
     if not events:
@@ -207,10 +212,13 @@ def main():
     training.add_argument("--grad-acc-batches", type=int, default=4)
     training.add_argument("--max-steps", type=int, default=100)
     training.add_argument("--seed", type=int, default=1234)
-    training.add_argument("--output", required=True)
+    training.add_argument("--probe-only", action="store_true")
+    training.add_argument("--output")
     training.add_argument("--metrics", required=True)
     training.add_argument("--command", required=True)
     args = parser.parse_args()
+    if args.action == "train" and not args.probe_only and not args.output:
+        parser.error("train requires --output unless --probe-only is used")
     {"prepare": prepare, "convert": convert, "train": train}[args.action](args)
 
 

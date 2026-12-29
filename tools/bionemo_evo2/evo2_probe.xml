@@ -1,0 +1,34 @@
+<tool id="evo2_probe" name="Evo2 checkpoint reuse probe" version="2.7.1+galaxy0" profile="24.0">
+    <description>load a saved checkpoint for one GPU update</description>
+    <requirements>
+        <container type="docker">nvcr.io/nvidia/clara/bionemo-framework:2.7.1</container>
+    </requirements>
+    <command detect_errors="exit_code"><![CDATA[
+python '$__tool_directory__/evo2_stage.py' train
+    --probe-only
+    --data '$indexed_data'
+    --checkpoint '$checkpoint'
+    --seq-length 8192
+    --micro-batch-size 1
+    --grad-acc-batches 1
+    --max-steps 1
+    --metrics '$metrics'
+    --command '$resolved_command'
+    ]]></command>
+    <inputs>
+        <param name="indexed_data" type="data" format="tar" label="Indexed data from Evo2 prepare FASTA"/>
+        <param name="checkpoint" type="data" format="tar" label="Trained NeMo2 checkpoint archive to reopen"/>
+    </inputs>
+    <outputs>
+        <data name="metrics" format="tabular" label="Evo2 checkpoint reuse metrics on ${on_string}"/>
+        <data name="resolved_command" format="txt" label="Evo2 checkpoint reuse command on ${on_string}"/>
+    </outputs>
+    <help><![CDATA[
+Reopen a saved Evo2 1B NeMo2 checkpoint in a second GPU job and run one
+optimizer update using indexed data. The tool disables checkpoint saving and
+exports the resolved command and TensorBoard scalars. A successful run
+demonstrates that the archive can be staged and loaded again; it does not
+measure biological accuracy.
+    ]]></help>
+    <citations><citation type="doi">10.1038/s41586-026-10176-5</citation></citations>
+</tool>
