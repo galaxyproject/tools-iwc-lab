@@ -29,11 +29,16 @@ rejects traversal paths, links, and special files.
   with GPU Docker and both Galaxy outputs checked.
 - Direct conversion of the pinned source produced a 2.1 GB NeMo2 archive.
   The local `evo2_convert` Planemo test also passed on Galaxy 26.1, including
-  its source-manifest and checkpoint-archive assertions. Training, the
-  complete workflow, and a downstream checkpoint consumer remain to be run.
+  its source-manifest and checkpoint-archive assertions.
+- The companion three-step Format 2 workflow passed its Galaxy 26.1 Planemo
+  smoke test with two training steps on an L40S: one success, zero failures,
+  errors, or skips. Galaxy reported three green jobs; assertions covered
+  both checkpoint archives, manifests, indexed data, metrics, and command.
+  The trained checkpoint archive was about 15.5 GB with optimizer state.
+  A separate job loading that trained checkpoint remains to be run.
 
 The standard GitHub Actions runner cannot run this repository's Planemo tests:
 BioNeMo imports GPU-only Triton code even during preprocessing. `.tt_skip`
 records this reason. Run the XML test with Planemo on a GPU-backed Galaxy and
 record its test report in the PR. Conversion and training are much larger
-manual Galaxy tests; `.lint_skip` documents their missing CI cases.
+GPU tests; `.lint_skip` documents the missing standalone training CI case.
