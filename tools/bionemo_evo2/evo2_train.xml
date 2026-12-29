@@ -1,7 +1,9 @@
-<tool id="evo2_train" name="Evo2 fine-tune" version="2.7.1+galaxy0" profile="24.0">
+<tool id="evo2_train" name="Evo2 fine-tune" version="2.7.1+galaxy1" profile="24.0">
     <description>train a 1B checkpoint on one GPU</description>
     <requirements>
         <container type="docker">nvcr.io/nvidia/clara/bionemo-framework:2.7.1</container>
+        <resource type="cuda_device_count_min">1</resource>
+        <resource type="cuda_device_count_max">1</resource>
     </requirements>
     <command detect_errors="exit_code"><![CDATA[
 python '$__tool_directory__/evo2_stage.py' train

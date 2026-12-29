@@ -8,6 +8,13 @@ Experimental tools for the [NVIDIA fine-tuning route](https://docs.nvidia.com/bi
 4. `evo2_probe.xml`: reopen a trained checkpoint in a second GPU job for one
    update, without saving another large archive.
 
+Training and checkpoint reuse declare exactly one CUDA device for Galaxy job
+routing. The tested 1B configuration needs approximately 45 GB of GPU memory;
+the device count alone does not guarantee that memory or expose a GPU inside
+the container. Configure the Galaxy destination accordingly. Preparation and
+conversion do not explicitly invoke CUDA, but the BioNeMo image imports GPU
+libraries and their operation on a CPU-only host has not yet been tested.
+
 The model source is revision `7217626d9f843e1830a5de1f5209c046570b6856`
 of `arcinstitute/savanna_evo2_1b_base`, SHA-256
 `7bb731473c99db72aba34e7b0df443f2f422e12b0669bea6d78415dc87057a08`
