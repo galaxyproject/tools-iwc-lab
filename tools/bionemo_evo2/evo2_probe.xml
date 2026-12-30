@@ -1,0 +1,38 @@
+<tool id="evo2_probe" name="Evo2 checkpoint reuse probe" version="2.7.1+galaxy2" profile="24.0">
+    <description>verify model-state restoration and run one GPU training step</description>
+    <requirements>
+        <container type="docker">nvcr.io/nvidia/clara/bionemo-framework:2.7.1@sha256:7d15abfbd648915c367ec14a1eef93d4aa40f3e346bacfe63c05f9269dabd678</container>
+        <resource type="cuda_device_count_min">1</resource>
+        <resource type="cuda_device_count_max">1</resource>
+    </requirements>
+    <command detect_errors="exit_code"><![CDATA[
+python '$__tool_directory__/evo2_stage.py' train
+    --probe-only
+    --data '$indexed_data'
+    --checkpoint '$checkpoint'
+    --seq-length 8192
+    --micro-batch-size 1
+    --grad-acc-batches 1
+    --max-steps 1
+    --restore-evidence '$restore_evidence'
+    --metrics '$metrics'
+    --command '$resolved_command'
+    ]]></command>
+    <inputs>
+        <param name="indexed_data" type="data" format="tar" label="Indexed data from Evo2 prepare FASTA"/>
+        <param name="checkpoint" type="data" format="tar" label="Trained NeMo2 checkpoint archive to reopen"/>
+    </inputs>
+    <outputs>
+        <data name="metrics" format="tabular" label="Evo2 checkpoint reuse metrics on ${on_string}"/>
+        <data name="resolved_command" format="txt" label="Evo2 checkpoint reuse command on ${on_string}"/>
+        <data name="restore_evidence" format="json" label="Evo2 model-state restore evidence on ${on_string}"/>
+    </outputs>
+    <help><![CDATA[
+Restore model weights from a trained Evo2 1B NeMo2 archive and run one GPU
+training step with at most one validation batch. The wrapper keeps the NeMo
+checkpoint callback active for restoration and disables best and last checkpoint
+saves. It exports the archive SHA-256 with the observed model-state restore,
+the resolved command and TensorBoard scalars.
+    ]]></help>
+    <citations><citation type="doi">10.1038/s41586-026-10176-5</citation></citations>
+</tool>

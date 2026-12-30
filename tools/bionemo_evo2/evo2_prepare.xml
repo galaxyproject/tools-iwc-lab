@@ -1,0 +1,50 @@
+<tool id="evo2_prepare" name="Evo2 prepare FASTA" version="2.7.1+galaxy0" profile="24.0">
+    <description>make indexed BioNeMo datasets</description>
+    <requirements>
+        <container type="docker">nvcr.io/nvidia/clara/bionemo-framework:2.7.1</container>
+    </requirements>
+    <command detect_errors="exit_code"><![CDATA[
+python '$__tool_directory__/evo2_stage.py' prepare
+    --fasta '$fasta'
+    --valid-split '$valid_split'
+    --test-split '$test_split'
+    --seed '$seed'
+    --workers '1'
+    #if $nnn_filter:
+    --nnn-filter
+    #end if
+    --output '$indexed_data'
+    --manifest '$manifest'
+    ]]></command>
+    <inputs>
+        <param name="fasta" type="data" format="fasta" label="FASTA sequences" help="Use at least three records. Keep related sequences in one split to avoid leakage."/>
+        <param name="valid_split" type="float" min="0.001" max="0.499" value="0.05" label="Validation fraction"/>
+        <param name="test_split" type="float" min="0.001" max="0.499" value="0.05" label="Test fraction"/>
+        <param name="seed" type="integer" value="12342" label="Split seed"/>
+        <param name="nnn_filter" type="boolean" checked="false" truevalue="true" falsevalue="false" label="Split at NNN stretches" help="For contig-style human FASTA, this may be appropriate; inspect the resulting split before training."/>
+    </inputs>
+    <outputs>
+        <data name="indexed_data" format="tar" label="Evo2 indexed data on ${on_string}"/>
+        <data name="manifest" format="json" label="Evo2 preprocessing manifest on ${on_string}"/>
+    </outputs>
+    <tests>
+        <test>
+            <param name="fasta" value="tiny.fa"/>
+            <param name="valid_split" value="0.2"/>
+            <param name="test_split" value="0.2"/>
+            <output name="manifest">
+                <assert_contents>
+                    <has_text text="&quot;source_fasta_records&quot;: 6"/>
+                    <has_text text="&quot;train_split&quot;"/>
+                </assert_contents>
+            </output>
+            <output name="indexed_data"><assert_contents><has_size min="100"/></assert_contents></output>
+        </test>
+    </tests>
+    <help><![CDATA[
+Convert FASTA sequences into Evo2's Megatron indexed ``.bin``/``.idx`` data.
+The archive is a portable input for Evo2 fine-tuning. The split is made by
+BioNeMo at the record level; inspect it before interpreting validation loss.
+    ]]></help>
+    <citations><citation type="doi">10.1038/s41586-026-10176-5</citation></citations>
+</tool>

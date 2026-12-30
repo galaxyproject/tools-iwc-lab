@@ -1,0 +1,12 @@
+name: bionemo_evo2
+owner: iwc-lab
+description: Prepare data and fine-tune Evo2 with NVIDIA BioNeMo
+long_description: |
+  Experimental wrappers for BioNeMo Evo2 1B preprocessing, checkpoint conversion,
+  one-GPU fine-tuning, and checkpoint reuse probing. Intermediate datasets and checkpoints are portable tar archives.
+categories:
+  - Machine Learning
+  - Sequence Analysis
+homepage_url: https://docs.nvidia.com/bionemo-framework/latest/main/examples/bionemo-evo2/fine-tuning-tutorial/
+remote_repository_url: https://github.com/galaxyproject/tools-iwc-lab/tree/main/tools/bionemo_evo2
+type: unrestricted
