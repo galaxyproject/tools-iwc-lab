@@ -72,7 +72,7 @@ class RestoreTests(unittest.TestCase):
     def test_wrong_path_nonselective_or_empty_reads_are_rejected(self):
         for path, selective in ((self.checkpoint / "other", True), (self.checkpoint, False)):
             with self.subTest(path=path, selective=selective):
-                self.training.train.side_effect = lambda _: self.strategy.load_checkpoint(path, selective)
+                self.training.train.side_effect = lambda _, path=path, selective=selective: self.strategy.load_checkpoint(path, selective)
                 with self.assertRaisesRegex(ValueError, "from the staged checkpoint"):
                     restore.probe(self.training, self.args)
         self.strategy.state = {"state_dict": {}}

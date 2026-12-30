@@ -19,8 +19,8 @@ The model source is revision `7217626d9f843e1830a5de1f5209c046570b6856`
 of `arcinstitute/savanna_evo2_1b_base`, SHA-256
 `7bb731473c99db72aba34e7b0df443f2f422e12b0669bea6d78415dc87057a08`
 for its `.pt` file. Hugging Face metadata identifies its license as
-Apache-2.0. The BioNeMo container is tagged `2.7.1`; the smoke run resolved
-image digest `sha256:7d15abfbd648915c367ec14a1eef93d4aa40f3e346bacfe63c05f9269dabd678`.
+Apache-2.0. The corrected probe pins BioNeMo `2.7.1` to the tested image digest
+`sha256:7d15abfbd648915c367ec14a1eef93d4aa40f3e346bacfe63c05f9269dabd678`.
 
 Intermediate archives have stable top-level directories: `processed/` for
 indexed data and `checkpoint/` for both starting and trained weights. The
@@ -52,22 +52,26 @@ true`, `optimizer_state_restored: false`, `training_steps: 1`,
 the preserved reader-trained TAR, the expected digest is
 `2449509e96a0498c4dffabd4c383531e5ab725490359bbe1162b47f697a7f1d3`. The probe
 hashes the same open archive it extracts. Evidence requires a selective load
-from the staged directory, a successful strict model-state application of that
-exact returned state, and the completed training step. NeMo retains its own
-compatibility handling for older Transformer Engine metadata. [Pinned NeMo restore](https://github.com/NVIDIA/NeMo/blob/29c230b8a3352bef2128ba2d226a327d52d05be3/nemo/lightning/pytorch/strategies/megatron_strategy.py#L945-L1014) · [Pinned NeMo model-state application](https://github.com/NVIDIA/NeMo/blob/29c230b8a3352bef2128ba2d226a327d52d05be3/nemo/lightning/_strategy_lib.py#L534-L609)
+from the staged directory, successful application of that exact returned model
+state, and the completed training step. The probe requests strict application.
+NeMo retains its compatibility fallback for older Transformer Engine metadata.
+[Pinned NeMo restore](https://github.com/NVIDIA/NeMo/blob/29c230b8a3352bef2128ba2d226a327d52d05be3/nemo/lightning/pytorch/strategies/megatron_strategy.py#L945-L1014) · [Pinned NeMo model-state application](https://github.com/NVIDIA/NeMo/blob/29c230b8a3352bef2128ba2d226a327d52d05be3/nemo/lightning/pytorch/strategies/_strategy_lib.py#L534-L609)
 
-Before the first GPU run, compare the actual image's BioNeMo trainer and NeMo
-resume, strategy, model-state helper and checkpoint callback source with the
-pinned copies. The original training wrapper leaves restoration enabled. A
-future training check can observe the same selective restore from the converted
-starting archive in a fresh run directory. The earlier job's metrics and archive
-provide no direct observation of that restore. [Pinned NeMo AutoResume](https://github.com/NVIDIA/NeMo/blob/29c230b8a3352bef2128ba2d226a327d52d05be3/nemo/lightning/resume.py#L110-L154)
+Before the standalone run, the installed BioNeMo and NeMo restore paths were
+compared with the pinned source. The probe receipt covers restoration from the
+trained archive in the probe. The corrected workflow run recorded the initial
+training job's restore separately through NeMo load and completion messages.
+[Runtime evidence](https://github.com/jmchilton/galaxy-field-guides/blob/main/planning/model-tuning/evo2-gpu-evidence.md)
 
 ## Test status
 
-- `python -m unittest discover -s . -p 'test_*.py' -v` exercises staging and
-  the corrected restore gate with CPU fixtures. The corrected probe still
-  needs a run in the pinned Galaxy GPU environment.
+- From this directory, `python -m unittest discover -s . -p 'test_*.py' -v`
+  exercises staging and the corrected restore gate with CPU fixtures.
+- The corrected probe passed one standalone step with mock inputs in the
+  digest-pinned image. On private Galaxy 26.2.rc1, a four-job workflow on
+  S288C passed and the probe's trained-archive SHA-256 matched an independent
+  server-side hash. The separate synthetic workflow fixture passed 1/1 in
+  Planemo 0.75.48. [Workflow test](https://github.com/jmchilton/galaxy-field-guides/blob/main/planning/model-tuning/evo2-workflow-test.md)
 - `preprocess_evo2` in the pinned GPU container passed with six tiny synthetic
   FASTA records; all six train/val/test `.bin` and `.idx` files were present
   in the archive.
